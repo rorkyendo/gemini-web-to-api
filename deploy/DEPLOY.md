@@ -32,6 +32,13 @@ RATE_LIMIT_MAX_REQUESTS=30
 > editing `.env`, recreate the container (`docker rm -f` + `docker run`),
 > `docker restart` does not reload it.
 
+> Persistence gotcha: the app runs as `appuser` (uid 100) and writes pushed
+> sessions under `./.cookies` (relative to WORKDIR `/home/appuser`). When a
+> host dir is bind-mounted over `/home/appuser/.cookies`, Docker creates the
+> host dir as **root** and the app cannot write — pushed sessions silently
+> die on every recreate. Fix once on the host:
+> `chown -R 100:101 /opt/gemini-web-to-api/cookies`
+
 ## 2. Build & run
 
 ```bash
