@@ -86,3 +86,19 @@ func TestUploadFileRejectsUntrustedUploadURL(t *testing.T) {
 		t.Fatalf("expected untrusted upload URL error, got %v", err)
 	}
 }
+
+func TestUploadEndpointCarriesAuthUser(t *testing.T) {
+	c := &Client{}
+	if got := c.uploadEndpoint(); got != EndpointUpload {
+		t.Fatalf("default slot: got %q, want %q", got, EndpointUpload)
+	}
+	c.authUser = "0"
+	if got := c.uploadEndpoint(); got != EndpointUpload {
+		t.Fatalf("slot 0: got %q, want %q", got, EndpointUpload)
+	}
+	c.authUser = "6"
+	want := EndpointUpload + "?authuser=6"
+	if got := c.uploadEndpoint(); got != want {
+		t.Fatalf("slot 6: got %q, want %q", got, want)
+	}
+}

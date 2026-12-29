@@ -137,7 +137,18 @@ func (c *Client) uploadRequestFiles(ctx context.Context, cfg *GenerateConfig, co
 }
 
 func (c *Client) uploadFile(ctx context.Context, filename, mimeType string, data []byte, cookieHdr string) (uploadedFile, error) {
-	return c.uploadFileTo(ctx, EndpointUpload, filename, mimeType, data, cookieHdr)
+	return c.uploadFileTo(ctx, c.uploadEndpoint(), filename, mimeType, data, cookieHdr)
+}
+
+// uploadEndpoint appends the account slot to the upload start URL when the
+// session belongs to a non-default Google account. Without it the file lands
+// in the default account's (slot 0) storage, and generation running under
+// /u/N/ cannot read it — Gemini answers BardErrorInfo code [13 1100].
+func (c *Client) uploadEndpoint() string {
+	if c.authUser == "" || c.authUser == "0" {
+		return EndpointUpload
+	}
+	return EndpointUpload + "?authuser=" + url.QueryEscape(c.authUser)
 }
 
 func (c *Client) uploadFileTo(ctx context.Context, endpoint, filename, mimeType string, data []byte, cookieHdr string) (uploadedFile, error) {
