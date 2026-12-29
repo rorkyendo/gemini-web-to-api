@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gemini-web-to-api/internal/commons/configs"
+	"gemini-web-to-api/internal/modules/usage"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
@@ -66,8 +67,11 @@ type Guard []any
 // upstream calls out. The concurrency limit runs before the pacer. Both apply
 // only to inference requests (see isInferenceRequest); the other routes of a
 // group pass straight through.
-func NewInferenceGuard(cfg *configs.Config, log *zap.Logger) Guard {
+func NewInferenceGuard(cfg *configs.Config, store *usage.Store, log *zap.Logger) Guard {
 	var handlers Guard
+	// Tracking runs first so the recorded latency is what the client
+	// experienced, pacing and queueing included.
+	handlers = append(handlers, inferenceOnly(usage.Middleware(store, log)))
 	if cfg.Gemini.MaxConcurrent > 0 {
 		handlers = append(handlers, inferenceOnly(concurrencyLimit(
 			cfg.Gemini.MaxConcurrent,

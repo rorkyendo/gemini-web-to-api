@@ -1,12 +1,14 @@
 package server
 
 import (
+	"path/filepath"
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"gemini-web-to-api/internal/commons/configs"
+	"gemini-web-to-api/internal/modules/usage"
 
 	"github.com/gofiber/fiber/v3"
 	"go.uber.org/zap"
@@ -21,7 +23,7 @@ func TestInferenceGuardCapsConcurrency(t *testing.T) {
 
 	app := fiber.New()
 	var inFlight, peak int32
-	guard := NewInferenceGuard(cfg, zap.NewNop())
+	guard := NewInferenceGuard(cfg, usage.NewStore(filepath.Join(t.TempDir(), "usage.jsonl"), zap.NewNop()), zap.NewNop())
 	app.Post("/v1/test", guard[0], append(guard[1:], func(c fiber.Ctx) error {
 		cur := atomic.AddInt32(&inFlight, 1)
 		for {
@@ -61,7 +63,7 @@ func TestInferenceGuardPacesRequests(t *testing.T) {
 	cfg.Gemini.MaxGapMs = 150
 
 	app := fiber.New()
-	guard := NewInferenceGuard(cfg, zap.NewNop())
+	guard := NewInferenceGuard(cfg, usage.NewStore(filepath.Join(t.TempDir(), "usage.jsonl"), zap.NewNop()), zap.NewNop())
 	app.Post("/v1/test", guard[0], append(guard[1:], func(c fiber.Ctx) error {
 		return c.SendString("ok")
 	})...)
@@ -90,7 +92,7 @@ func TestInferenceGuardIsSharedAcrossGroups(t *testing.T) {
 
 	app := fiber.New()
 	var inFlight, peak int32
-	guard := NewInferenceGuard(cfg, zap.NewNop())
+	guard := NewInferenceGuard(cfg, usage.NewStore(filepath.Join(t.TempDir(), "usage.jsonl"), zap.NewNop()), zap.NewNop())
 
 	handler := func(c fiber.Ctx) error {
 		cur := atomic.AddInt32(&inFlight, 1)

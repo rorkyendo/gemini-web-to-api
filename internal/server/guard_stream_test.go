@@ -1,6 +1,7 @@
 package server
 
 import (
+	"path/filepath"
 	"bufio"
 	"io"
 	"net"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"gemini-web-to-api/internal/commons/configs"
+	"gemini-web-to-api/internal/modules/usage"
 
 	"github.com/gofiber/fiber/v3"
 	"go.uber.org/zap"
@@ -37,7 +39,7 @@ func TestInferenceGuardHoldsSlotForStreamedResponse(t *testing.T) {
 
 	app := fiber.New()
 	var inFlight, peak int32
-	group := app.Group("/v1", NewInferenceGuard(cfg, zap.NewNop())...)
+	group := app.Group("/v1", NewInferenceGuard(cfg, usage.NewStore(filepath.Join(t.TempDir(), "usage.jsonl"), zap.NewNop()), zap.NewNop())...)
 	group.Post("/chat", func(c fiber.Ctx) error {
 		SetBodyStreamWriter(c, func(w *bufio.Writer) {
 			done := trackPeak(&inFlight, &peak)
@@ -90,7 +92,7 @@ func TestInferenceGuardSkipsNonInferenceRequests(t *testing.T) {
 	cfg.Gemini.MaxGapMs = 2000
 
 	app := fiber.New()
-	group := app.Group("/v1", NewInferenceGuard(cfg, zap.NewNop())...)
+	group := app.Group("/v1", NewInferenceGuard(cfg, usage.NewStore(filepath.Join(t.TempDir(), "usage.jsonl"), zap.NewNop()), zap.NewNop())...)
 	release := make(chan struct{})
 	group.Post("/chat", func(c fiber.Ctx) error {
 		<-release
