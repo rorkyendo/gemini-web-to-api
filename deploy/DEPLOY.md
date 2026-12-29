@@ -72,6 +72,21 @@ curl -X POST https://gemini.medandigital.dev/admin/cookies \
 The server validates against Google before swapping (`502` = rejected,
 existing session kept). Check `GET /admin/cookies` for the live fingerprint.
 
+Notes:
+
+- JSON field is `cookies` (NOT `cookie_header` — that is the on-disk session
+  file schema). If the paste contains `\_` escapes (copied from markdown /
+  chat), strip them: only `_ga`, `_gcl_au` etc. matter.
+- Session lifetime reality (observed 2026-12-29): a pushed session died after
+  ~4.5h even with `GEMINI_REFRESH_INTERVAL=60` rotating server-side. When the
+  owner's browser rotates its PSID, every copied PSID dies with it — no
+  server-side rotation can prevent that. The extension (Option A, pushes fresh
+  cookies every 15 min while the browser is alive) is the only truly
+  always-on arrangement. Manual pushes are a stopgap.
+- Multi-account: upload URLs must carry `?authuser=N` for slot N
+  (fixed in 0353743) — without it uploads bind to the default account and
+  generation on slot N fails with `BardErrorInfo code [13 1100]`.
+
 ## 5. Test
 
 ```bash
