@@ -74,6 +74,11 @@ type OpenAIConfig struct {
 
 type ServerConfig struct {
 	Port string
+	// APIKey, when set via API_KEY, requires "Authorization: Bearer <key>" on
+	// all API routes (/openai, /claude, /gemini, /docs, ...). /health and
+	// /admin/* (which has its own GEMINI_COOKIE_API_KEY) stay exempt. Empty
+	// disables the gate and preserves upstream behavior.
+	APIKey string
 }
 
 const (
@@ -110,6 +115,7 @@ func New() (*Config, error) {
 
 	// Server
 	cfg.Server.Port = getEnv("PORT", defaultServerPort)
+	cfg.Server.APIKey = strings.TrimSpace(os.Getenv("API_KEY"))
 
 	// General
 	cfg.LogLevel = getEnv("LOG_LEVEL", defaultLogLevel)

@@ -30,6 +30,10 @@ func NewGeminiWebToAPI(log *zap.Logger, cfg *configs.Config) *fiber.App {
 
 	app.Use(recover.New())
 
+	if auth := NewAPIKeyAuth(cfg, log); auth != nil {
+		app.Use(auth)
+	}
+
 	if cfg.RateLimit.Enabled {
 		app.Use(limiter.New(limiter.Config{
 			Max:        cfg.RateLimit.MaxRequests,

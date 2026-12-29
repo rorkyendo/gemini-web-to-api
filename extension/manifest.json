@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini Bridge Cookie Pusher",
+  "version": "1.0.0",
+  "description": "Periodically pushes the Google session cookies of this browser to a self-hosted gemini-web-to-api /admin/cookies endpoint.",
+  "permissions": ["cookies", "alarms", "storage"],
+  "host_permissions": ["*://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Gemini Bridge"
+  },
+  "options_page": "options.html",
+  "icons": {}
+}

@@ -36,6 +36,26 @@
 
 ---
 
+## 🔧 Fork additions (rorkyendo)
+
+This fork keeps upstream `ntthanh2603/gemini-web-to-api` (MIT) and adds the
+bits needed to run it as an authenticated public service:
+
+- **`API_KEY` env** — bearer gate on every API route (`/openai`, `/claude`,
+  `/gemini`, `/docs`, `/openapi.json`). `/health` and `/admin/cookies`
+  (which keeps its own `GEMINI_COOKIE_API_KEY`) stay exempt; OPTIONS
+  preflights pass through. Empty `API_KEY` = upstream behavior.
+  Middleware: `internal/server/auth.go`.
+- **`extension/`** — MV3 Chrome extension that periodically pushes this
+  browser's Google session cookies to `POST /admin/cookies`, so the
+  deployment gets fresh sessions (incl. `__Secure-1PSIDTS` rotation)
+  without manual F12 copying. Load unpacked → open Options → set endpoint
+  + `GEMINI_COOKIE_API_KEY`.
+- **`deploy/`** — production compose + nginx vhost template for running
+  behind a reverse proxy with TLS.
+
+---
+
 ## 🎯 Why Gemini Web To API?
 
 **Problem**: You want to use Google Gemini's latest models, but you don't have an API key or prefer not to use one.
