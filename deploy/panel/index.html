@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Panel Gateway — model.cvmedandigitalinovasi.com</title>
+<title>Ops Panel — AI Gateway</title>
 <style>
   :root {
     --bg: #0d1117; --card: #161b22; --border: #30363d; --text: #e6edf3;
@@ -12,10 +12,27 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 system-ui, -apple-system, sans-serif; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  h2 { font-size: 15px; margin: 0 0 12px; }
-  .sub { color: var(--muted); margin-bottom: 20px; }
+
+  /* navbar */
+  nav { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 4px;
+        background: #010409; border-bottom: 1px solid var(--border); padding: 0 16px; height: 52px; }
+  nav .brand { font-weight: 700; font-size: 15px; margin-right: 18px; white-space: nowrap; }
+  nav .brand span { color: var(--accent); }
+  nav a.tab { color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 6px;
+              font-size: 13.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  nav a.tab:hover { color: var(--text); background: rgba(255,255,255,.06); }
+  nav a.tab.active { color: var(--text); background: rgba(88,166,255,.15); }
+  nav .spacer { flex: 1; }
+  nav a.ext { color: var(--muted); font-size: 12.5px; text-decoration: none; padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; }
+  nav a.ext:hover { color: var(--text); }
+  #navStatus { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin: 0 10px 0 4px; }
+  #navStatus.ok { background: var(--ok); } #navStatus.err { background: var(--err); } #navStatus.warn { background: var(--warn); }
+
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 64px; }
+  section.page { display: none; }
+  section.page.active { display: block; }
+  h1 { font-size: 18px; margin: 4px 0 14px; }
+  h2 { font-size: 14px; margin: 0 0 12px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
   .row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
@@ -27,254 +44,438 @@
   .pill.warn { background: rgba(210,153,34,.15); color: var(--warn); }
   label { display: block; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
   input, textarea, select { width: 100%; background: #0d1117; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font: 13px var(--mono); }
-  textarea { min-height: 110px; resize: vertical; }
+  textarea { resize: vertical; }
   button { background: #238636; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; font-weight: 600; cursor: pointer; margin-top: 12px; }
   button.ghost { background: var(--border); }
   button:hover { filter: brightness(1.15); }
   button:disabled { opacity: .5; cursor: wait; }
-  .result { margin-top: 12px; padding: 10px 12px; border-radius: 6px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; display: none; }
-  .result.ok { display: block; background: rgba(63,185,80,.12); border: 1px solid rgba(63,185,80,.4); }
-  .result.err { display: block; background: rgba(248,81,73,.12); border: 1px solid rgba(248,81,73,.4); }
-  details { margin-bottom: 14px; }
-  summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 6px 8px; border-bottom: 1px solid rgba(48,54,61,.5); font-family: var(--mono); font-size: 12px; vertical-align: top; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  .result { margin-top: 12px; padding: 10px 12px; border-radius: 6px; font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; word-break: break-word; display: none; }
+  .result.ok { display: block; background: rgba(63,185,80,.10); border: 1px solid rgba(63,185,80,.4); }
+  .result.err { display: block; background: rgba(248,81,73,.10); border: 1px solid rgba(248,81,73,.4); }
   a { color: var(--accent); }
   .muted { color: var(--muted); font-size: 12px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .bigstat { font-size: 26px; font-weight: 700; font-family: var(--mono); }
+  .bigstat-label { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .statgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .statbox { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
   .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--muted); border-top-color: transparent; border-radius: 50%; animation: sp .7s linear infinite; vertical-align: -2px; }
   @keyframes sp { to { transform: rotate(360deg); } }
+
+  /* settings drawer */
+  #drawer { position: fixed; top: 0; right: -380px; width: 360px; max-width: 92vw; height: 100vh; z-index: 100;
+            background: var(--card); border-left: 1px solid var(--border); padding: 20px; transition: right .25s ease; overflow-y: auto; }
+  #drawer.open { right: 0; }
+  #drawerBg { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 99; display: none; }
+  #drawerBg.open { display: block; }
 </style>
 </head>
 <body>
+
+<nav>
+  <div class="brand">⚡ Ops<span>Panel</span></div>
+  <a class="tab active" data-page="overview" onclick="go('overview')">Overview</a>
+  <a class="tab" data-page="playground" onclick="go('playground')">Playground</a>
+  <a class="tab" data-page="usage" onclick="go('usage')">Token Usage</a>
+  <a class="tab" data-page="requests" onclick="go('requests')">Requests</a>
+  <a class="tab" data-page="accounts" onclick="go('accounts')">Accounts</a>
+  <div class="spacer"></div>
+  <div id="navStatus" title="status gabungan"></div>
+  <a class="ext" href="/" target="_blank" rel="noopener">Dashboard Antigravity ↗</a>
+  <a class="tab" onclick="openDrawer()" title="Kunci akses">⚙</a>
+</nav>
+
+<div id="drawerBg" onclick="closeDrawer()"></div>
+<div id="drawer">
+  <h2 style="margin-bottom:4px">Kunci akses</h2>
+  <div class="muted">Disimpan di localStorage browser ini saja.</div>
+  <label>Admin password antigravity (WEB_PASSWORD)</label>
+  <input id="kAdmin" type="password" autocomplete="off" />
+  <label>API key bersama (sk-medio-…)</label>
+  <input id="kApi" type="password" autocomplete="off" />
+  <label>Cookie admin key bridge</label>
+  <input id="kCookie" type="password" autocomplete="off" />
+  <button onclick="saveKeys()">Simpan</button>
+  <button class="ghost" onclick="closeDrawer()">Tutup</button>
+  <span id="keySaved" class="muted"></span>
+  <div style="margin-top:24px">
+    <h2>Push cookie sesi Gemini</h2>
+    <div class="muted">Tempel <b>Cookie header lengkap</b> dari request <span style="font-family:var(--mono)">batchexecute</span> di tab gemini.google.com. Server memvalidasi ke Google sebelum dipakai.</div>
+    <label>Cookie header</label>
+    <textarea id="cookieInput" rows="6" placeholder="__Secure-1PSID=…; __Secure-1PSIDTS=…; …" spellcheck="false"></textarea>
+    <button onclick="pushCookie(this)">Validasi &amp; pasang</button>
+    <div id="cookieResult" class="result"></div>
+  </div>
+</div>
+
 <div class="wrap">
-  <h1>Panel Gateway AI</h1>
-  <div class="sub">Antigravity (model.cvmedandigitalinovasi.com) + Gemini Web Bridge — satu halaman.</div>
 
-  <details id="keybox">
-    <summary>⚙ Kunci akses (disimpan lokal di browser ini saja)</summary>
-    <div class="card" style="margin-top:10px">
-      <label>Admin password antigravity (WEB_PASSWORD)</label>
-      <input id="kAdmin" type="password" autocomplete="off" />
-      <label>API key bersama (API_KEY / sk-medio-…)</label>
-      <input id="kApi" type="password" autocomplete="off" />
-      <label>Cookie admin key bridge (GEMINI_COOKIE_API_KEY)</label>
-      <input id="kCookie" type="password" autocomplete="off" />
-      <button onclick="saveKeys()">Simpan kunci</button>
-      <span id="keySaved" class="muted"></span>
-    </div>
-  </details>
-
+<!-- ============ OVERVIEW ============ -->
+<section class="page active" id="page-overview">
+  <h1>Overview</h1>
   <div class="grid">
     <div class="card">
       <h2>Antigravity Gateway <span id="agPill" class="pill warn">…</span></h2>
       <div class="row"><span class="k">Versi</span><span class="v" id="agVer">–</span></div>
-      <div class="row"><span class="k">Akun di pool</span><span class="v" id="agPool">–</span></div>
-      <div class="row"><span class="k">Request total</span><span class="v" id="agReq">–</span></div>
-      <div class="row"><span class="k">Sukses / error</span><span class="v" id="agSE">–</span></div>
+      <div class="row"><span class="k">Akun aktif di pool</span><span class="v" id="agPool">–</span></div>
+      <div class="row"><span class="k">Request total</span><span class="v num" id="agReq">–</span></div>
+      <div class="row"><span class="k">Sukses / error</span><span class="v num" id="agSE">–</span></div>
     </div>
     <div class="card">
       <h2>Gemini Web Bridge <span id="brPill" class="pill warn">…</span></h2>
       <div class="row"><span class="k">Sesi</span><span class="v" id="brSess">–</span></div>
       <div class="row"><span class="k">Fingerprint PSID</span><span class="v" id="brFp">–</span></div>
       <div class="row"><span class="k">Umur cache</span><span class="v" id="brAge">–</span></div>
-      <div class="row"><span class="k">Sumber</span><span class="v" id="brSrc">–</span></div>
+      <div class="row"><span class="k">Token hari ini</span><span class="v num" id="brTokToday">–</span></div>
+      <div class="row"><span class="k">Request hari ini</span><span class="v num" id="brReqToday">–</span></div>
     </div>
   </div>
+  <div class="card">
+    <h2>Cara pakai</h2>
+    <div class="row"><span class="k">Endpoint antigravity</span><span class="v">/v1/chat/completions</span></div>
+    <div class="row"><span class="k">Endpoint bridge</span><span class="v">/webbridge/openai/v1/chat/completions</span></div>
+    <div class="row"><span class="k">Auth</span><span class="v">Bearer sk-medio-… (sama untuk keduanya)</span></div>
+    <div class="muted" style="margin-top:8px">Ganti model = ganti nilai <span style="font-family:var(--mono)">"model"</span> di body request. Coba langsung di tab <a href="#" onclick="go('playground');return false">Playground</a>.</div>
+  </div>
+</section>
 
+<!-- ============ PLAYGROUND ============ -->
+<section class="page" id="page-playground">
+  <h1>Playground — tes &amp; ganti model</h1>
   <div class="grid">
     <div class="card">
-      <h2>Push cookie sesi Gemini</h2>
-      <div class="muted">Tempel <b>Cookie header lengkap</b> dari request <span style="font-family:var(--mono)">batchexecute</span> di tab gemini.google.com (F12 → Network). Server memvalidasi ke Google sebelum dipakai.</div>
-      <label>Cookie header</label>
-      <textarea id="cookieInput" placeholder="__Secure-1PSID=…; __Secure-1PSIDTS=…; SID=…; …" spellcheck="false"></textarea>
-      <button onclick="pushCookie(this)">Validasi &amp; pasang</button>
-      <div id="cookieResult" class="result"></div>
+      <h2>Request</h2>
+      <label>Backend</label>
+      <select id="pgBackend" onchange="loadModels()">
+        <option value="br">Gemini Web Bridge (/webbridge)</option>
+        <option value="ag">Antigravity (/v1)</option>
+      </select>
+      <label>Model <span class="muted" id="pgModelCount"></span></label>
+      <select id="pgModel"></select>
+      <label>Prompt</label>
+      <textarea id="pgPrompt" rows="4">Reply with exactly: PONG</textarea>
+      <button onclick="pgSend(this)">Kirim</button>
     </div>
     <div class="card">
-      <h2>Tes chat cepat</h2>
-      <label>Target</label>
-      <select id="testTarget">
-        <option value="ag">Antigravity — gemini-4-hydrogen-medium</option>
-        <option value="br">Bridge — gemini-auto</option>
-      </select>
-      <button onclick="pongTest(this)">Kirim PING</button>
-      <div id="pongResult" class="result"></div>
-      <div class="muted" style="margin-top:10px">Endpoint bridge untuk client: <span style="font-family:var(--mono)">/webbridge/openai/v1</span> (key sama).</div>
+      <h2>Respons</h2>
+      <div id="pgOut" class="muted">Belum ada request. Pilih model lalu Kirim.</div>
     </div>
   </div>
+</section>
 
-  <div class="muted">Panel ini halaman statis — semua panggilan same-origin, kunci tidak pernah meninggalkan browser selain ke server ini.</div>
+<!-- ============ USAGE ============ -->
+<section class="page" id="page-usage">
+  <h1>Token Usage — bridge</h1>
+  <div class="statgrid">
+    <div class="statbox"><div class="bigstat num" id="uTodayTok">–</div><div class="bigstat-label">token hari ini</div></div>
+    <div class="statbox"><div class="bigstat num" id="uTodayReq">–</div><div class="bigstat-label">request hari ini</div></div>
+    <div class="statbox"><div class="bigstat num" id="u7Tok">–</div><div class="bigstat-label">token 7 hari</div></div>
+    <div class="statbox"><div class="bigstat num" id="uAllTok">–</div><div class="bigstat-label">token total</div></div>
+    <div class="statbox"><div class="bigstat num" id="uAllReq">–</div><div class="bigstat-label">request total</div></div>
+  </div>
+  <div class="card">
+    <h2>Per model (sejak tracking aktif <span id="uSince" class="muted"></span>)</h2>
+    <table>
+      <thead><tr><th>Model</th><th>Request</th><th>Error</th><th>Prompt tok</th><th>Completion tok</th><th>Total tok</th></tr></thead>
+      <tbody id="uModelRows"><tr><td colspan="6" class="muted">memuat…</td></tr></tbody>
+    </table>
+    <div class="muted" style="margin-top:8px">Catatan: respons streaming tidak selalu membawa hitungan token — angka bisa lebih rendah dari pemakaian riil. Statistik antigravity (aggregate) ada di Overview.</div>
+  </div>
+</section>
+
+<!-- ============ REQUESTS ============ -->
+<section class="page" id="page-requests">
+  <h1>Riwayat request — bridge <button class="ghost" style="margin:0 0 0 10px;padding:3px 10px;font-size:12px" onclick="loadRequests()">↻</button></h1>
+  <div class="card">
+    <table>
+      <thead><tr><th>Waktu</th><th>Route</th><th>Model</th><th>Status</th><th>Token</th><th>Latency</th><th>Error</th></tr></thead>
+      <tbody id="reqRows"><tr><td colspan="7" class="muted">memuat…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ ACCOUNTS ============ -->
+<section class="page" id="page-accounts">
+  <h1>Accounts</h1>
+  <div class="card" style="margin-bottom:14px">
+    <h2>Bridge — sesi aktif</h2>
+    <div class="row"><span class="k">Akun</span><span class="v">robinhd300@gmail.com (slot /u/6/)</span></div>
+    <div class="row"><span class="k">Fingerprint / umur</span><span class="v" id="accBr">–</span></div>
+    <div class="muted" style="margin-top:6px">Sesi di-refresh otomatis tiap 60 menit (GEMINI_REFRESH_INTERVAL). Kalau Google mematikan sesi (ganti password/logout/rotasi PSID), push cookie baru lewat ⚙.</div>
+  </div>
+  <div class="card">
+    <h2>Antigravity pool</h2>
+    <table>
+      <thead><tr><th>Email</th><th>Prioritas</th><th>Status pool</th><th>Keterangan</th></tr></thead>
+      <tbody id="accRows"><tr><td colspan="4" class="muted">memuat…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const LS = "agbridge-panel-keys";
 
+/* ---------- keys ---------- */
 function loadKeys() {
   try {
     const k = JSON.parse(localStorage.getItem(LS) || "{}");
-    $("kAdmin").value = k.admin || "";
-    $("kApi").value = k.api || "";
-    $("kCookie").value = k.cookie || "";
+    $("kAdmin").value = k.admin || ""; $("kApi").value = k.api || ""; $("kCookie").value = k.cookie || "";
   } catch (e) {}
 }
 function keys() {
-  return {
-    admin: $("kAdmin").value.trim(),
-    api: $("kApi").value.trim(),
-    cookie: $("kCookie").value.trim(),
-  };
+  return { admin: $("kAdmin").value.trim(), api: $("kApi").value.trim(), cookie: $("kCookie").value.trim() };
 }
 function saveKeys() {
   localStorage.setItem(LS, JSON.stringify(keys()));
   $("keySaved").textContent = " — tersimpan.";
   setTimeout(() => ($("keySaved").textContent = ""), 2000);
-  refresh();
+  refreshAll();
+}
+function openDrawer() { $("drawer").classList.add("open"); $("drawerBg").classList.add("open"); }
+function closeDrawer() { $("drawer").classList.remove("open"); $("drawerBg").classList.remove("open"); }
+
+/* ---------- navigation ---------- */
+function go(page) {
+  document.querySelectorAll("nav a.tab[data-page]").forEach(a => a.classList.toggle("active", a.dataset.page === page));
+  document.querySelectorAll("section.page").forEach(s => s.classList.toggle("active", s.id === "page-" + page));
+  if (page === "usage") loadUsage();
+  if (page === "requests") loadRequests();
+  if (page === "accounts") loadAccounts();
+  if (page === "playground") loadModels();
+  if (page === "overview") refreshAll();
 }
 
-function pill(id, ok, warnText) {
-  const el = $(id);
-  if (ok === true) { el.className = "pill ok"; el.textContent = "online"; }
-  else if (ok === false) { el.className = "pill err"; el.textContent = warnText || "masalah"; }
-  else { el.className = "pill warn"; el.textContent = warnText || "…"; }
-}
-
+/* ---------- helpers ---------- */
 async function jfetch(url, key, opts = {}) {
-  const res = await fetch(url, {
-    ...opts,
-    headers: { ...(opts.headers || {}), Authorization: "Bearer " + key },
-  });
+  const res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: "Bearer " + key } });
   const text = await res.text();
-  let body = null;
-  try { body = JSON.parse(text); } catch (e) {}
+  let body = null; try { body = JSON.parse(text); } catch (e) {}
   return { status: res.status, ok: res.ok, body, text };
 }
+function pill(id, ok, txt) {
+  const el = $(id);
+  if (ok === true) { el.className = "pill ok"; el.textContent = "online"; }
+  else if (ok === false) { el.className = "pill err"; el.textContent = txt || "masalah"; }
+  else { el.className = "pill warn"; el.textContent = txt || "…"; }
+}
+function fmtNum(n) { return n == null ? "–" : Number(n).toLocaleString("id-ID"); }
+function fmtAgo(ts) {
+  const d = new Date(ts); if (isNaN(d)) return ts;
+  return d.toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
+/* ---------- overview ---------- */
 async function refreshAntigravity() {
   const k = keys();
   try {
-    const h = await fetch("/health").then((r) => r.json());
+    const h = await fetch("/health").then(r => r.json());
     $("agVer").textContent = h.version || "?";
-    if (!k.admin) { pill("agPill", null, "butuh admin key"); return; }
+    if (!k.admin) { pill("agPill", null, "butuh admin key"); return false; }
     const [acc, st] = await Promise.all([
       jfetch("/api/accounts", k.admin),
       jfetch("/api/proxy/stats", k.admin),
     ]);
     if (acc.ok && acc.body) {
-      const list = Array.isArray(acc.body) ? acc.body : acc.body.accounts || acc.body.data || [];
-      const inPool = list.filter((a) => !a.proxy_disabled && !a.disabled).length;
+      const list = acc.body.accounts || [];
+      const inPool = list.filter(a => !a.proxy_disabled && !a.disabled).length;
       $("agPool").textContent = `${inPool} / ${list.length}`;
     }
     if (st.ok && st.body) {
-      $("agReq").textContent = st.body.total_requests ?? "–";
-      $("agSE").textContent = `${st.body.success_count ?? "?"} / ${st.body.error_count ?? "?"}`;
+      $("agReq").textContent = fmtNum(st.body.total_requests);
+      $("agSE").textContent = `${fmtNum(st.body.success_count)} / ${fmtNum(st.body.error_count)}`;
     }
-    pill("agPill", true);
-  } catch (e) {
-    pill("agPill", false, "offline");
-  }
+    pill("agPill", true); return true;
+  } catch (e) { pill("agPill", false, "offline"); return false; }
 }
 
 async function refreshBridge() {
   const k = keys();
   try {
-    await fetch("/webbridge/health").then((r) => r.json());
-    if (!k.cookie) { pill("brPill", null, "butuh cookie key"); return; }
-    const s = await jfetch("/webbridge/admin/cookies", k.cookie);
+    await fetch("/webbridge/health").then(r => r.json());
+    if (!k.cookie) { pill("brPill", null, "butuh cookie key"); return false; }
+    const [s, u] = await Promise.all([
+      jfetch("/webbridge/admin/cookies", k.cookie),
+      jfetch("/webbridge/admin/usage/summary", k.cookie),
+    ]);
     if (s.status === 503) {
-      $("brSess").textContent = "belum ada sesi";
-      $("brFp").textContent = "–"; $("brAge").textContent = "–"; $("brSrc").textContent = "–";
-      pill("brPill", false, "no session");
-      return;
-    }
-    if (s.ok && s.body) {
+      $("brSess").textContent = "belum ada sesi"; pill("brPill", false, "no session");
+    } else if (s.ok && s.body) {
       $("brSess").textContent = "aktif";
       $("brFp").textContent = s.body.psid_fingerprint || "–";
       const age = s.body.cache_age_seconds;
-      $("brAge").textContent = age == null ? "–" : `${Math.floor(age / 60)} mnt ${age % 60} dtk`;
-      $("brSrc").textContent = s.body.source || "–";
+      $("brAge").textContent = age == null ? "–" : `${Math.floor(age / 60)} mnt`;
+      $("accBr").textContent = `${s.body.psid_fingerprint} / ${Math.floor((age||0) / 60)} mnt`;
       pill("brPill", true);
-    } else {
-      pill("brPill", false, "HTTP " + s.status);
     }
-  } catch (e) {
-    pill("brPill", false, "offline");
-  }
+    if (u.ok && u.body) {
+      $("brTokToday").textContent = fmtNum(u.body.today?.total_tokens);
+      $("brReqToday").textContent = fmtNum(u.body.today?.requests);
+    }
+    return s.ok;
+  } catch (e) { pill("brPill", false, "offline"); return false; }
 }
 
-function refresh() { refreshAntigravity(); refreshBridge(); }
-
-async function pushCookie(btn) {
-  const k = keys();
-  const out = $("cookieResult");
-  out.className = "result"; out.textContent = "";
-  if (!k.cookie) { out.className = "result err"; out.textContent = "Isi cookie admin key dulu di ⚙ Kunci akses."; return; }
-  const cookies = $("cookieInput").value.trim();
-  if (!cookies.includes("__Secure-1PSID")) {
-    out.className = "result err";
-    out.textContent = "Cookie header tidak memuat __Secure-1PSID — pastikan dicopy utuh dari request batchexecute.";
-    return;
-  }
-  btn.disabled = true;
-  out.className = "result ok";
-  out.innerHTML = '<span class="spinner"></span> Memvalidasi ke Google…';
-  try {
-    const r = await jfetch("/webbridge/admin/cookies", k.cookie, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cookies }),
-    });
-    if (r.ok) {
-      out.className = "result ok";
-      out.textContent = "Sesi dipasang ✔\n" + JSON.stringify(r.body, null, 2);
-      $("cookieInput").value = "";
-      refreshBridge();
-    } else {
-      out.className = "result err";
-      out.textContent = `HTTP ${r.status}\n` + (r.body ? JSON.stringify(r.body, null, 2) : r.text.slice(0, 400));
-    }
-  } catch (e) {
-    out.className = "result err";
-    out.textContent = "Gagal menghubungi bridge: " + e;
-  }
-  btn.disabled = false;
+async function refreshAll() {
+  const [a, b] = await Promise.all([refreshAntigravity(), refreshBridge()]);
+  const el = $("navStatus");
+  el.className = a && b ? "ok" : (a || b ? "warn" : "err");
 }
 
-async function pongTest(btn) {
+/* ---------- playground ---------- */
+let modelsCache = {};
+async function loadModels() {
   const k = keys();
-  const out = $("pongResult");
-  out.className = "result"; out.textContent = "";
-  if (!k.api) { out.className = "result err"; out.textContent = "Isi API key dulu di ⚙ Kunci akses."; return; }
-  const target = $("testTarget").value;
-  const url = target === "br" ? "/webbridge/openai/v1/chat/completions" : "/v1/chat/completions";
-  const model = target === "br" ? "gemini-auto" : "gemini-4-hydrogen-medium";
+  const backend = $("pgBackend").value;
+  const sel = $("pgModel");
+  if (!k.api) { sel.innerHTML = "<option>isi API key dulu di ⚙</option>"; return; }
+  if (modelsCache[backend]) { fillModels(backend); return; }
+  sel.innerHTML = "<option>memuat…</option>";
+  const url = backend === "br" ? "/webbridge/openai/v1/models" : "/v1/models";
+  const r = await jfetch(url, k.api);
+  if (r.ok && r.body && Array.isArray(r.body.data)) {
+    modelsCache[backend] = r.body.data.map(m => m.id);
+  } else {
+    modelsCache[backend] = [];
+  }
+  fillModels(backend);
+}
+function fillModels(backend) {
+  const list = modelsCache[backend] || [];
+  $("pgModel").innerHTML = list.length
+    ? list.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("")
+    : "<option>(tidak ada model)</option>";
+  $("pgModelCount").textContent = list.length ? `— ${list.length} model` : "";
+}
+async function pgSend(btn) {
+  const k = keys();
+  const out = $("pgOut");
+  if (!k.api) { out.className = "result err"; out.textContent = "Isi API key dulu di ⚙."; return; }
+  const backend = $("pgBackend").value;
+  const model = $("pgModel").value;
+  const prompt = $("pgPrompt").value;
+  const url = backend === "br" ? "/webbridge/openai/v1/chat/completions" : "/v1/chat/completions";
   btn.disabled = true;
-  out.className = "result ok";
-  out.innerHTML = '<span class="spinner"></span> Menunggu jawaban…';
+  out.className = "result ok"; out.innerHTML = '<span class="spinner"></span> menunggu…';
   const t0 = performance.now();
   try {
     const r = await jfetch(url, k.api, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages: [{ role: "user", content: "Reply with exactly: PONG" }], max_tokens: 10 }),
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
     });
     const dt = ((performance.now() - t0) / 1000).toFixed(1);
     if (r.ok && r.body) {
       const txt = r.body.choices?.[0]?.message?.content ?? "(kosong)";
-      out.className = txt.includes("PONG") ? "result ok" : "result err";
-      out.textContent = `${txt.trim()} — ${dt}s via ${model}\nmodel dilayani: ${r.body.model || model}`;
+      const u = r.body.usage;
+      out.className = "result ok";
+      out.textContent = txt.trim()
+        + `\n\n— ${dt}s · model: ${r.body.model || model}`
+        + (u ? ` · token: ${u.prompt_tokens}+${u.completion_tokens}=${u.total_tokens}` : "");
     } else {
       out.className = "result err";
-      out.textContent = `HTTP ${r.status} — ${dt}s\n` + (r.body ? JSON.stringify(r.body, null, 2) : r.text.slice(0, 500));
+      out.textContent = `HTTP ${r.status} — ${dt}s\n` + (r.body ? JSON.stringify(r.body, null, 2) : r.text.slice(0, 600));
     }
-  } catch (e) {
-    out.className = "result err";
-    out.textContent = "Gagal: " + e;
-  }
+  } catch (e) { out.className = "result err"; out.textContent = "Gagal: " + e; }
   btn.disabled = false;
 }
 
+/* ---------- usage ---------- */
+async function loadUsage() {
+  const k = keys();
+  if (!k.cookie) return;
+  const r = await jfetch("/webbridge/admin/usage/summary", k.cookie);
+  if (!r.ok || !r.body) return;
+  const u = r.body;
+  $("uTodayTok").textContent = fmtNum(u.today?.total_tokens);
+  $("uTodayReq").textContent = fmtNum(u.today?.requests);
+  $("u7Tok").textContent = fmtNum(u.last_7_days?.total_tokens);
+  $("uAllTok").textContent = fmtNum(u.all_time?.total_tokens);
+  $("uAllReq").textContent = fmtNum(u.all_time?.requests);
+  $("uSince").textContent = u.first_event ? fmtAgo(u.first_event) : "";
+  const rows = Object.entries(u.per_model || {}).sort((a, b) => b[1].total_tokens - a[1].total_tokens)
+    .map(([m, t]) => `<tr><td>${esc(m)}</td><td class="num">${fmtNum(t.requests)}</td><td class="num">${fmtNum(t.errors)}</td><td class="num">${fmtNum(t.prompt_tokens)}</td><td class="num">${fmtNum(t.completion_tokens)}</td><td class="num">${fmtNum(t.total_tokens)}</td></tr>`);
+  $("uModelRows").innerHTML = rows.length ? rows.join("") : '<tr><td colspan="6" class="muted">belum ada data — tracking aktif mulai deploy terakhir</td></tr>';
+}
+
+/* ---------- requests ---------- */
+async function loadRequests() {
+  const k = keys();
+  if (!k.cookie) { $("reqRows").innerHTML = '<tr><td colspan="7" class="muted">isi cookie admin key di ⚙</td></tr>'; return; }
+  const r = await jfetch("/webbridge/admin/usage/requests?limit=100", k.cookie);
+  if (!r.ok || !r.body) { $("reqRows").innerHTML = `<tr><td colspan="7" class="muted">HTTP ${r.status}</td></tr>`; return; }
+  const list = r.body.requests || [];
+  $("reqRows").innerHTML = list.length ? list.map(q => {
+    const st = q.status < 400 ? `<span class="pill ok">${q.status}</span>` : `<span class="pill err">${q.status}</span>`;
+    const tok = q.total_tokens ? fmtNum(q.total_tokens) : (q.stream ? "stream" : "–");
+    return `<tr><td>${fmtAgo(q.ts)}</td><td>${esc(q.route)}</td><td>${esc(q.model || "–")}</td><td>${st}</td><td class="num">${tok}</td><td class="num">${(q.latency_ms / 1000).toFixed(1)}s</td><td>${esc(q.error || "")}</td></tr>`;
+  }).join("") : '<tr><td colspan="7" class="muted">belum ada request terekam</td></tr>';
+}
+
+/* ---------- accounts ---------- */
+async function loadAccounts() {
+  const k = keys();
+  refreshBridge();
+  if (!k.admin) { $("accRows").innerHTML = '<tr><td colspan="4" class="muted">isi admin password di ⚙</td></tr>'; return; }
+  const r = await jfetch("/api/accounts", k.admin);
+  if (!r.ok || !r.body) { $("accRows").innerHTML = `<tr><td colspan="4" class="muted">HTTP ${r.status}</td></tr>`; return; }
+  const list = (r.body.accounts || []).sort((a, b) => (b.priority || 0) - (a.priority || 0));
+  $("accRows").innerHTML = list.map(a => {
+    let st, note = "";
+    if (a.proxy_disabled) {
+      st = '<span class="pill err">nonaktif</span>';
+      note = esc(a.proxy_disabled_reason || "");
+    } else if (a.disabled) {
+      st = '<span class="pill err">disabled</span>';
+      note = esc(a.disabled_reason || "");
+    } else {
+      st = '<span class="pill ok">aktif</span>';
+    }
+    const limited = Object.keys(a.live_limited_models || {}).length;
+    if (limited) note += (note ? " · " : "") + `quota-limit di ${limited} model`;
+    return `<tr><td>${esc(a.email)}${a.is_current ? ' <span class="pill warn">current</span>' : ""}</td><td class="num">${a.priority ?? "–"}</td><td>${st}</td><td>${note || "–"}</td></tr>`;
+  }).join("");
+}
+
+/* ---------- cookie push ---------- */
+async function pushCookie(btn) {
+  const k = keys();
+  const out = $("cookieResult");
+  out.className = "result"; out.textContent = "";
+  if (!k.cookie) { out.className = "result err"; out.textContent = "Isi cookie admin key dulu."; return; }
+  const cookies = $("cookieInput").value.trim().replace(/\\_/g, "_");
+  if (!cookies.includes("__Secure-1PSID")) {
+    out.className = "result err";
+    out.textContent = "Cookie header tidak memuat __Secure-1PSID — pastikan dicopy utuh.";
+    return;
+  }
+  btn.disabled = true;
+  out.className = "result ok"; out.innerHTML = '<span class="spinner"></span> Memvalidasi ke Google…';
+  try {
+    const r = await jfetch("/webbridge/admin/cookies", k.cookie, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cookies }),
+    });
+    out.className = r.ok ? "result ok" : "result err";
+    out.textContent = (r.ok ? "Sesi dipasang ✔\n" : `HTTP ${r.status}\n`) + (r.body ? JSON.stringify(r.body, null, 2) : r.text.slice(0, 400));
+    if (r.ok) { $("cookieInput").value = ""; refreshBridge(); }
+  } catch (e) { out.className = "result err"; out.textContent = "Gagal menghubungi bridge: " + e; }
+  btn.disabled = false;
+}
+
+/* ---------- boot ---------- */
 loadKeys();
-refresh();
-setInterval(refresh, 30000);
+refreshAll();
+setInterval(() => {
+  if ($("page-overview").classList.contains("active")) refreshAll();
+}, 30000);
+if (!$("kApi").value) openDrawer();
 </script>
 </body>
 </html>
