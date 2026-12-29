@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Panel Gateway — model.cvmedandigitalinovasi.com</title>
+<style>
+  :root {
+    --bg: #0d1117; --card: #161b22; --border: #30363d; --text: #e6edf3;
+    --muted: #8b949e; --ok: #3fb950; --err: #f85149; --warn: #d29922;
+    --accent: #58a6ff; --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+  .row .k { color: var(--muted); }
+  .row .v { font-family: var(--mono); text-align: right; word-break: break-all; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill.ok { background: rgba(63,185,80,.15); color: var(--ok); }
+  .pill.err { background: rgba(248,81,73,.15); color: var(--err); }
+  .pill.warn { background: rgba(210,153,34,.15); color: var(--warn); }
+  label { display: block; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
+  input, textarea, select { width: 100%; background: #0d1117; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font: 13px var(--mono); }
+  textarea { min-height: 110px; resize: vertical; }
+  button { background: #238636; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; font-weight: 600; cursor: pointer; margin-top: 12px; }
+  button.ghost { background: var(--border); }
+  button:hover { filter: brightness(1.15); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .result { margin-top: 12px; padding: 10px 12px; border-radius: 6px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; display: none; }
+  .result.ok { display: block; background: rgba(63,185,80,.12); border: 1px solid rgba(63,185,80,.4); }
+  .result.err { display: block; background: rgba(248,81,73,.12); border: 1px solid rgba(248,81,73,.4); }
+  details { margin-bottom: 14px; }
+  summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); font-size: 12px; }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--muted); border-top-color: transparent; border-radius: 50%; animation: sp .7s linear infinite; vertical-align: -2px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Panel Gateway AI</h1>
+  <div class="sub">Antigravity (model.cvmedandigitalinovasi.com) + Gemini Web Bridge — satu halaman.</div>
+
+  <details id="keybox">
+    <summary>⚙ Kunci akses (disimpan lokal di browser ini saja)</summary>
+    <div class="card" style="margin-top:10px">
+      <label>Admin password antigravity (WEB_PASSWORD)</label>
+      <input id="kAdmin" type="password" autocomplete="off" />
+      <label>API key bersama (API_KEY / sk-medio-…)</label>
+      <input id="kApi" type="password" autocomplete="off" />
+      <label>Cookie admin key bridge (GEMINI_COOKIE_API_KEY)</label>
+      <input id="kCookie" type="password" autocomplete="off" />
+      <button onclick="saveKeys()">Simpan kunci</button>
+      <span id="keySaved" class="muted"></span>
+    </div>
+  </details>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Antigravity Gateway <span id="agPill" class="pill warn">…</span></h2>
+      <div class="row"><span class="k">Versi</span><span class="v" id="agVer">–</span></div>
+      <div class="row"><span class="k">Akun di pool</span><span class="v" id="agPool">–</span></div>
+      <div class="row"><span class="k">Request total</span><span class="v" id="agReq">–</span></div>
+      <div class="row"><span class="k">Sukses / error</span><span class="v" id="agSE">–</span></div>
+    </div>
+    <div class="card">
+      <h2>Gemini Web Bridge <span id="brPill" class="pill warn">…</span></h2>
+      <div class="row"><span class="k">Sesi</span><span class="v" id="brSess">–</span></div>
+      <div class="row"><span class="k">Fingerprint PSID</span><span class="v" id="brFp">–</span></div>
+      <div class="row"><span class="k">Umur cache</span><span class="v" id="brAge">–</span></div>
+      <div class="row"><span class="k">Sumber</span><span class="v" id="brSrc">–</span></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Push cookie sesi Gemini</h2>
+      <div class="muted">Tempel <b>Cookie header lengkap</b> dari request <span style="font-family:var(--mono)">batchexecute</span> di tab gemini.google.com (F12 → Network). Server memvalidasi ke Google sebelum dipakai.</div>
+      <label>Cookie header</label>
+      <textarea id="cookieInput" placeholder="__Secure-1PSID=…; __Secure-1PSIDTS=…; SID=…; …" spellcheck="false"></textarea>
+      <button onclick="pushCookie(this)">Validasi &amp; pasang</button>
+      <div id="cookieResult" class="result"></div>
+    </div>
+    <div class="card">
+      <h2>Tes chat cepat</h2>
+      <label>Target</label>
+      <select id="testTarget">
+        <option value="ag">Antigravity — gemini-4-hydrogen-medium</option>
+        <option value="br">Bridge — gemini-auto</option>
+      </select>
+      <button onclick="pongTest(this)">Kirim PING</button>
+      <div id="pongResult" class="result"></div>
+      <div class="muted" style="margin-top:10px">Endpoint bridge untuk client: <span style="font-family:var(--mono)">/webbridge/openai/v1</span> (key sama).</div>
+    </div>
+  </div>
+
+  <div class="muted">Panel ini halaman statis — semua panggilan same-origin, kunci tidak pernah meninggalkan browser selain ke server ini.</div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const LS = "agbridge-panel-keys";
+
+function loadKeys() {
+  try {
+    const k = JSON.parse(localStorage.getItem(LS) || "{}");
+    $("kAdmin").value = k.admin || "";
+    $("kApi").value = k.api || "";
+    $("kCookie").value = k.cookie || "";
+  } catch (e) {}
+}
+function keys() {
+  return {
+    admin: $("kAdmin").value.trim(),
+    api: $("kApi").value.trim(),
+    cookie: $("kCookie").value.trim(),
+  };
+}
+function saveKeys() {
+  localStorage.setItem(LS, JSON.stringify(keys()));
+  $("keySaved").textContent = " — tersimpan.";
+  setTimeout(() => ($("keySaved").textContent = ""), 2000);
+  refresh();
+}
+
+function pill(id, ok, warnText) {
+  const el = $(id);
+  if (ok === true) { el.className = "pill ok"; el.textContent = "online"; }
+  else if (ok === false) { el.className = "pill err"; el.textContent = warnText || "masalah"; }
+  else { el.className = "pill warn"; el.textContent = warnText || "…"; }
+}
+
+async function jfetch(url, key, opts = {}) {
+  const res = await fetch(url, {
+    ...opts,
+    headers: { ...(opts.headers || {}), Authorization: "Bearer " + key },
+  });
+  const text = await res.text();
+  let body = null;
+  try { body = JSON.parse(text); } catch (e) {}
+  return { status: res.status, ok: res.ok, body, text };
+}
+
+async function refreshAntigravity() {
+  const k = keys();
+  try {
+    const h = await fetch("/health").then((r) => r.json());
+    $("agVer").textContent = h.version || "?";
+    if (!k.admin) { pill("agPill", null, "butuh admin key"); return; }
+    const [acc, st] = await Promise.all([
+      jfetch("/api/accounts", k.admin),
+      jfetch("/api/proxy/stats", k.admin),
+    ]);
+    if (acc.ok && acc.body) {
+      const list = Array.isArray(acc.body) ? acc.body : acc.body.accounts || acc.body.data || [];
+      const inPool = list.filter((a) => !a.proxy_disabled && !a.disabled).length;
+      $("agPool").textContent = `${inPool} / ${list.length}`;
+    }
+    if (st.ok && st.body) {
+      $("agReq").textContent = st.body.total_requests ?? "–";
+      $("agSE").textContent = `${st.body.success_count ?? "?"} / ${st.body.error_count ?? "?"}`;
+    }
+    pill("agPill", true);
+  } catch (e) {
+    pill("agPill", false, "offline");
+  }
+}
+
+async function refreshBridge() {
+  const k = keys();
+  try {
+    await fetch("/webbridge/health").then((r) => r.json());
+    if (!k.cookie) { pill("brPill", null, "butuh cookie key"); return; }
+    const s = await jfetch("/webbridge/admin/cookies", k.cookie);
+    if (s.status === 503) {
+      $("brSess").textContent = "belum ada sesi";
+      $("brFp").textContent = "–"; $("brAge").textContent = "–"; $("brSrc").textContent = "–";
+      pill("brPill", false, "no session");
+      return;
+    }
+    if (s.ok && s.body) {
+      $("brSess").textContent = "aktif";
+      $("brFp").textContent = s.body.psid_fingerprint || "–";
+      const age = s.body.cache_age_seconds;
+      $("brAge").textContent = age == null ? "–" : `${Math.floor(age / 60)} mnt ${age % 60} dtk`;
+      $("brSrc").textContent = s.body.source || "–";
+      pill("brPill", true);
+    } else {
+      pill("brPill", false, "HTTP " + s.status);
+    }
+  } catch (e) {
+    pill("brPill", false, "offline");
+  }
+}
+
+function refresh() { refreshAntigravity(); refreshBridge(); }
+
+async function pushCookie(btn) {
+  const k = keys();
+  const out = $("cookieResult");
+  out.className = "result"; out.textContent = "";
+  if (!k.cookie) { out.className = "result err"; out.textContent = "Isi cookie admin key dulu di ⚙ Kunci akses."; return; }
+  const cookies = $("cookieInput").value.trim();
+  if (!cookies.includes("__Secure-1PSID")) {
+    out.className = "result err";
+    out.textContent = "Cookie header tidak memuat __Secure-1PSID — pastikan dicopy utuh dari request batchexecute.";
+    return;
+  }
+  btn.disabled = true;
+  out.className = "result ok";
+  out.innerHTML = '<span class="spinner"></span> Memvalidasi ke Google…';
+  try {
+    const r = await jfetch("/webbridge/admin/cookies", k.cookie, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cookies }),
+    });
+    if (r.ok) {
+      out.className = "result ok";
+      out.textContent = "Sesi dipasang ✔\n" + JSON.stringify(r.body, null, 2);
+      $("cookieInput").value = "";
+      refreshBridge();
+    } else {
+      out.className = "result err";
+      out.textContent = `HTTP ${r.status}\n` + (r.body ? JSON.stringify(r.body, null, 2) : r.text.slice(0, 400));
+    }
+  } catch (e) {
+    out.className = "result err";
+    out.textContent = "Gagal menghubungi bridge: " + e;
+  }
+  btn.disabled = false;
+}
+
+async function pongTest(btn) {
+  const k = keys();
+  const out = $("pongResult");
+  out.className = "result"; out.textContent = "";
+  if (!k.api) { out.className = "result err"; out.textContent = "Isi API key dulu di ⚙ Kunci akses."; return; }
+  const target = $("testTarget").value;
+  const url = target === "br" ? "/webbridge/openai/v1/chat/completions" : "/v1/chat/completions";
+  const model = target === "br" ? "gemini-auto" : "gemini-4-hydrogen-medium";
+  btn.disabled = true;
+  out.className = "result ok";
+  out.innerHTML = '<span class="spinner"></span> Menunggu jawaban…';
+  const t0 = performance.now();
+  try {
+    const r = await jfetch(url, k.api, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages: [{ role: "user", content: "Reply with exactly: PONG" }], max_tokens: 10 }),
+    });
+    const dt = ((performance.now() - t0) / 1000).toFixed(1);
+    if (r.ok && r.body) {
+      const txt = r.body.choices?.[0]?.message?.content ?? "(kosong)";
+      out.className = txt.includes("PONG") ? "result ok" : "result err";
+      out.textContent = `${txt.trim()} — ${dt}s via ${model}\nmodel dilayani: ${r.body.model || model}`;
+    } else {
+      out.className = "result err";
+      out.textContent = `HTTP ${r.status} — ${dt}s\n` + (r.body ? JSON.stringify(r.body, null, 2) : r.text.slice(0, 500));
+    }
+  } catch (e) {
+    out.className = "result err";
+    out.textContent = "Gagal: " + e;
+  }
+  btn.disabled = false;
+}
+
+loadKeys();
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>

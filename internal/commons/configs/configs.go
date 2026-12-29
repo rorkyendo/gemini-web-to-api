@@ -195,7 +195,12 @@ func (c *Config) Validate() error {
 	var missingVars []string
 
 	if strings.TrimSpace(c.Gemini.Cookies) == "" {
-		missingVars = append(missingVars, "GEMINI_COOKIES")
+		// [FORK] When the cookie admin endpoint is enabled the server may boot
+		// session-less: a valid session is pushed later via POST /admin/cookies.
+		// Without that endpoint there is no way in, so keep the requirement.
+		if c.Gemini.CookieAPIKey == "" {
+			missingVars = append(missingVars, "GEMINI_COOKIES")
+		}
 	} else if c.Gemini.Secure1PSID == "" || c.Gemini.Secure1PSIDTS == "" {
 		return fmt.Errorf("GEMINI_COOKIES must contain __Secure-1PSID and __Secure-1PSIDTS")
 	}

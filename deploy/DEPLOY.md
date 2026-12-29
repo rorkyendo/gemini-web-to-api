@@ -18,7 +18,8 @@ Fill `.env`:
 APP_ENV=production
 API_KEY=<shared gateway key>
 GEMINI_COOKIE_API_KEY=<long random, for /admin/cookies + extension>
-GEMINI_COOKIES=            # empty ok; pushed later via /admin/cookies
+GEMINI_COOKIES=            # empty ok (fork relaxes validation when the cookie
+                           # admin endpoint is enabled); pushed later
 GEMINI_TEMPORARY=true      # keep web history clean
 GEMINI_MAX_CONCURRENT=1
 GEMINI_MIN_GAP_MS=1500
@@ -26,6 +27,10 @@ GEMINI_MAX_GAP_MS=4000
 RATE_LIMIT_ENABLED=true
 RATE_LIMIT_MAX_REQUESTS=30
 ```
+
+> Note: `--env-file` is baked into the container at `docker run` time — after
+> editing `.env`, recreate the container (`docker rm -f` + `docker run`),
+> `docker restart` does not reload it.
 
 ## 2. Build & run
 
@@ -66,6 +71,27 @@ existing session kept). Check `GET /admin/cookies` for the live fingerprint.
 curl -X POST https://gemini.medandigital.dev/openai/v1/chat/completions \
   -H "Authorization: Bearer <API_KEY>" -H "Content-Type: application/json" \
   -d '{"model":"gemini-auto","messages":[{"role":"user","content":"Say PONG"}]}'
+```
+
+## 6. One-dashboard integration (model.cvmedandigitalinovasi.com)
+
+The bridge is also fronted by the main antigravity gateway domain, so
+operators get one entry point:
+
+- `model.cvmedandigitalinovasi.com/webbridge/` → the bridge API
+  (`/webbridge/openai/v1/...`, same `API_KEY`)
+- `model.cvmedandigitalinovasi.com/panel/` → `deploy/panel/index.html`, a
+  static ops dashboard: antigravity pool + stats, bridge session status,
+  cookie push form, PING/PONG chat test for both backends.
+
+Install on pilaracademy:
+
+```bash
+mkdir -p /www/wwwroot/agbridge-panel
+cp deploy/panel/index.html /www/wwwroot/agbridge-panel/
+# add the /webbridge/ and /panel/ locations to the model.* vhost (already
+# done once on pilaracademy — see the vps skill notes) and reload nginx:
+/etc/init.d/nginx reload
 ```
 
 ## Update

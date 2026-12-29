@@ -49,6 +49,7 @@ func TestNewRejectsInvalidGeminiAuthUser(t *testing.T) {
 
 func TestNewRequiresCompleteGeminiCookiesHeader(t *testing.T) {
 	t.Setenv("GEMINI_COOKIES", "")
+	t.Setenv("GEMINI_COOKIE_API_KEY", "")
 	// Legacy variables must not create a second authentication path.
 	t.Setenv("GEMINI_1PSID", "legacy-psid")
 	t.Setenv("GEMINI_1PSIDTS", "legacy-psidts")
@@ -102,5 +103,13 @@ func TestNewStreamTimeouts(t *testing.T) {
 				t.Errorf("StreamIdleTimeoutSeconds = %d, want %d", cfg.Gemini.StreamIdleTimeoutSeconds, c.wantIdle)
 			}
 		})
+	}
+}
+
+func TestNewAllowsEmptyCookiesWhenCookieAdminEnabled(t *testing.T) {
+	t.Setenv("GEMINI_COOKIES", "")
+	t.Setenv("GEMINI_COOKIE_API_KEY", "admin-key")
+	if _, err := New(); err != nil {
+		t.Fatalf("expected session-less boot with cookie admin enabled, got %v", err)
 	}
 }
